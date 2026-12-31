@@ -335,6 +335,45 @@ const argv = yargs(process.argv.slice(2))
             }
         }
     })
+    .command({ // writes
+        command: 'writes',
+        describe: 'Outputs the writes found in a PPF file',
+        builder: (yargs) => {
+            return yargs
+            .option('ppf', {
+                alias: 'p',
+                describe: 'PPF file to extract data from',
+                type: 'string',
+                normalize: true,
+            })
+            .demandOption(['ppf'])
+        },
+        handler: (argv) => {
+            const ppfFile = fs.openSync(argv.ppf, 'r')
+            const ppfFileSize = fs.fstatSync(ppfFile).size
+            const buffer = Buffer.alloc(ppfFileSize)
+            fs.readSync(ppfFile, buffer, 0, ppfFileSize)
+            fs.closeSync(ppfFile)
+            // console.log(buffer)
+            let cursor = 5 + 1 + 50 + 4
+            while ((cursor + 9) <= buffer.length) {
+                const address = buffer.readUInt32LE(cursor)
+                cursor += 8
+                const length = buffer.readUInt8(cursor)
+                cursor += 1
+                const bytes = []
+                for (let i = 0; i < length; i++) {
+                    const byte = buffer.readUInt8(cursor)
+                    cursor += 1
+                    bytes.push(byte)
+                }
+                const bytesStr = bytes.map((byte) => {
+                    return byte.toString(16)
+                }).join(' ')
+                console.log(`write: ${address.toString(16)} (${length}) ${bytesStr}`)
+            }
+        }
+    })
     .demandCommand(1)
     .help()
     .parse()

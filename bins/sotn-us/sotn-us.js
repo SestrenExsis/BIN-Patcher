@@ -986,6 +986,129 @@ export function processBinary(bin, rounds=4) {
     // Add aliases to extraction
     result.extraction = aliasIndexedNodes(result.extraction, ALIASES)
     result.extraction = aliasNodeKeys(result.extraction, ALIASES)
+    // Process equipment names and descriptions
+    // NOTE(sestren): itemLuminus and itemDarkSword share a description
+    // NOTE(sestren): itemNeutronBomb, itemPowerOfSire, itemPentagram, and itemBatPentagram also share a description
+    const equipmentOffsets = new Set()
+    result.extraction.messages.equipmentNames = {}
+    result.extraction.messages.equipmentDescriptions = {}
+    result.extraction.equipmentDefinitions.data
+    .forEach((record) => {
+        const nameOffset = record.nameOffset - 0x8000A800
+        if (nameOffset > 862604 && !equipmentOffsets.has(nameOffset)) {
+            const nameNode = {
+                metadata: {
+                    address: {
+                        method: 'absolute',
+                        value: nameOffset,
+                    },
+                    element: {
+                        structure: 'value',
+                        type: 'shifted-string',
+                    },
+                },
+            }
+            const recordName = record._alias ?? 'unknown' + record._elementIndex
+            result.extraction.messages.equipmentNames[recordName] = parseExtractionNode(bin, nameNode, 0)
+            equipmentOffsets.add(nameOffset)
+        }
+        const descriptionOffset = record.descriptionOffset - 0x8000A800
+        if (descriptionOffset > 862604 && !equipmentOffsets.has(descriptionOffset)) {
+            const descriptionNode = {
+                metadata: {
+                    address: {
+                        method: 'absolute',
+                        value: descriptionOffset,
+                    },
+                    element: {
+                        structure: 'value',
+                        type: 'string',
+                    },
+                },
+            }
+            const recordName = record._alias ?? 'unknown' + record._elementIndex
+            result.extraction.messages.equipmentDescriptions[recordName] = parseExtractionNode(bin, descriptionNode, 0)
+            equipmentOffsets.add(descriptionOffset)
+        }
+    })
+    // Process enemy names
+    const ALTS = {
+        6: 'axeKnight',
+        22: 'owl',
+        27: 'merman',
+        29: 'merman',
+        43: 'whiteDragon',
+        50: 'olrox',
+        65: 'largeSlime',
+        66: 'slime',
+        70: 'bloodSkeleton',
+        81: 'spittleBone',
+        90: 'bonePillar',
+        105: 'boneScimitar',
+        129: 'spectralSword',
+        136: 'spectralSword2',
+        142: 'oruburos',
+        143: 'oruburosRider',
+        144: 'dragonRider',
+        151: 'wargRider',
+        169: 'dracula',
+        172: 'greaterDemon',
+        175: 'warg',
+        198: 'galamoth',
+        203: 'minotaurus',
+        206: 'werewolf',
+        214: 'mudman',
+        243: 'slogra',
+        249: 'magicTome',
+        253: 'doppleganger10',
+        254: 'gaibon',
+        267: 'akmodanII',
+        273: 'darkwingBat',
+        285: 'balloonPod',
+        287: 'scylla',
+        294: 'scyllaWyrm',
+        295: 'granfaloon',
+        300: 'hippogryph',
+        307: 'richterBelmont',
+        324: 'beezelbub',
+        328: 'fakeTrevor',
+        334: 'fakeGrant',
+        337: 'fakeSypha',
+        342: 'succubus',
+        351: 'shaft',
+        356: 'death',
+        363: 'cerberos',
+        366: 'medusa',
+        370: 'theCreature',
+        372: 'doppleganger40',
+        384: 'stoneSkull',
+    }
+    const enemyOffsets = new Set()
+    result.extraction.messages.enemyNames = {}
+    result.extraction.enemyDefinitions.data
+    .forEach((record) => {
+        const nameOffset = record.nameOffset - 0x8000A800
+        if (nameOffset > 862604 && !enemyOffsets.has(nameOffset)) {
+            const nameNode = {
+                metadata: {
+                    address: {
+                        method: 'absolute',
+                        value: nameOffset,
+                    },
+                    element: {
+                        structure: 'value',
+                        type: 'shifted-string',
+                    },
+                },
+            }
+            const recordName = ALTS[record._elementIndex] ?? (record._alias ?? ('unknown' + record._elementIndex))
+            result.extraction.messages.enemyNames[recordName] = parseExtractionNode(bin, nameNode, 0)
+            enemyOffsets.add(nameOffset)
+        }
+        else {
+            console.log(nameOffset, record._alias ?? 'unknown' + record._elementIndex)
+        }
+    })
     return result
 }
 

@@ -1318,7 +1318,9 @@ export class GameData {
                     break
                 }
             }
-            byteCount += 4 - (byteCount % 4)
+            if ((byteCount % 4) > 0) {
+                byteCount += 4 - (byteCount % 4)
+            }
         } else {
             byteCount = getSizeOfType(type)
         }
@@ -1472,10 +1474,18 @@ export function decodeString(bytes) {
         let char = ''
         if (prefixByte === 0x81) {
             switch (byte) {
+                case 0x43: char = ','; break
                 case 0x44: char = '.'; break
                 case 0x48: char = '?'; break
+                case 0x49: char = '!'; break
                 case 0x66: char = "'"; break
                 case 0x68: char = '"'; break
+                case 0x69: char = '('; break
+                case 0x6A: char = ')'; break
+                case 0x6D: char = '['; break
+                case 0x6E: char = ']'; break
+                case 0x7C: char = '-'; break
+                case 0x93: char = '%'; break
                 default:   char = '*'; break
             }
             prefixByte = 0x00
@@ -1522,10 +1532,18 @@ export function encodeString(string, buffer, start=0) {
     for (let i = 0; i < string.length; i++) {
         const char = string.charAt(i)
         switch (char) {
+            case ',':
             case '.':
             case '?':
+            case '!':
             case "'":
             case '"':
+            case '(':
+            case ')':
+            case '[':
+            case ']':
+            case '-':
+            case '%':
                 buffer.writeUint8(0x81, start + cursor)
                 cursor++
                 break
@@ -1544,8 +1562,10 @@ export function encodeString(string, buffer, start=0) {
                 break
         }
         switch (char) {
+            case ',': buffer.writeUint8(0x43, start + cursor); cursor++; break
             case '.': buffer.writeUint8(0x44, start + cursor); cursor++; break
             case '?': buffer.writeUint8(0x48, start + cursor); cursor++; break
+            case '!': buffer.writeUint8(0x49, start + cursor); cursor++; break
             case "'": buffer.writeUint8(0x66, start + cursor); cursor++; break
             case '"': buffer.writeUint8(0x68, start + cursor); cursor++; break
             case '0': buffer.writeUint8(0x4F, start + cursor); cursor++; break
@@ -1558,6 +1578,12 @@ export function encodeString(string, buffer, start=0) {
             case '7': buffer.writeUint8(0x56, start + cursor); cursor++; break
             case '8': buffer.writeUint8(0x57, start + cursor); cursor++; break
             case '9': buffer.writeUint8(0x58, start + cursor); cursor++; break
+            case '(': buffer.writeUint8(0x69, start + cursor); cursor++; break
+            case ')': buffer.writeUint8(0x6A, start + cursor); cursor++; break
+            case '[': buffer.writeUint8(0x6D, start + cursor); cursor++; break
+            case ']': buffer.writeUint8(0x6E, start + cursor); cursor++; break
+            case '-': buffer.writeUint8(0x7C, start + cursor); cursor++; break
+            case '%': buffer.writeUint8(0x93, start + cursor); cursor++; break
             default:
                 if ('abcdefghijklmnopqrstuvwxyz ABCDEFGHIJKLMNOPQRSTUVWXYZ'.includes(char)) {
                     buffer.writeUint8(char.charCodeAt(0), start + cursor)
@@ -1584,7 +1610,7 @@ export function decodeShiftedString(bytes) {
                 break
             default:
                 char = String.fromCharCode(byte + 0x20)
-                if (!'abcdefghijklmnopqrstuvwxyz ABCDEFGHIJKLMNOPQRSTUVWXYZ 0123456789'.includes(char)) {
+                if (!'abcdefghijklmnopqrstuvwxyz ABCDEFGHIJKLMNOPQRSTUVWXYZ 0123456789 .\''.includes(char)) {
                     char = '*'
                 }
                 break
@@ -1601,7 +1627,7 @@ export function encodeShiftedString(string, buffer, start=0) {
         const char = string.charAt(i)
         switch (char) {
             default:
-                if ('abcdefghijklmnopqrstuvwxyz ABCDEFGHIJKLMNOPQRSTUVWXYZ 0123456789'.includes(char)) {
+                if ('abcdefghijklmnopqrstuvwxyz ABCDEFGHIJKLMNOPQRSTUVWXYZ 0123456789 .'.includes(char)) {
                     buffer.writeUint8(char.charCodeAt(0) - 0x20, start + cursor)
                     cursor++
                 }

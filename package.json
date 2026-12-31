@@ -1,7 +1,7 @@
 {
   "name": "@sestren/bin-patcher",
   "description": "A tool for generating PPF files for modifying Castlevania: Symphony of the Night (SOTN)",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "license": "MIT",
   "type": "module",
   "author": "Sestren",
